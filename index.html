@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Startup Sales Tracker</title>
+<style>
+body { font-family: sans-serif; max-width: 720px; margin: 24px auto; padding: 0 16px; }
+input, select, button { padding: 8px; margin: 4px 4px 4px 0; }
+table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+th, td { border-bottom: 1px solid #ddd; padding: 8px; text-align: left; }
+</style>
+</head>
+<body>
+<h1>영업관리 (Sales Tracker)</h1>
+<form id="form">
+  <input id="name" placeholder="고객명" required>
+  <select id="stage">
+    <option>상담</option>
+    <option>제안</option>
+    <option>협상</option>
+    <option>계약 완료</option>
+    <option>실패</option>
+  </select>
+  <input id="amount" type="number" min="0" placeholder="예상 금액(원)" required>
+  <button type="submit">추가</button>
+</form>
+<p><strong id="total"></strong></p>
+<table>
+  <thead><tr><th>고객명</th><th>단계</th><th>금액</th><th></th></tr></thead>
+  <tbody id="rows"></tbody>
+</table>
+<script>
+const KEY = 'sales-tracker-deals';
+const $ = (id) => document.getElementById(id);
+let deals = [];
+try { deals = JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) {}
+
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(deals)); } catch (e) {}
+}
+
+function render() {
+  $('rows').textContent = '';
+  deals.forEach((deal, i) => {
+    const tr = document.createElement('tr');
+    [deal.name, deal.stage, deal.amount.toLocaleString('ko-KR') + '원'].forEach((value) => {
+      const td = document.createElement('td');
+      td.textContent = value;
+      tr.appendChild(td);
+    });
+    const button = document.createElement('button');
+    button.textContent = '삭제';
+    button.onclick = () => { deals.splice(i, 1); save(); render(); };
+    const td = document.createElement('td');
+    td.appendChild(button);
+    tr.appendChild(td);
+    $('rows').appendChild(tr);
+  });
+  const total = deals.filter((d) => d.stage !== '실패').reduce((sum, d) => sum + d.amount, 0);
+  $('total').textContent = '예상 매출 합계 (실패 제외): ' + total.toLocaleString('ko-KR') + '원';
+}
+
+$('form').onsubmit = (event) => {
+  event.preventDefault();
+  deals.push({ name: $('name').value, stage: $('stage').value, amount: Number($('amount').value) });
+  save();
+  render();
+  event.target.reset();
+};
+
+render();
+</script>
+</body>
+</html>
